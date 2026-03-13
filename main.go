@@ -14,25 +14,36 @@ import (
 	"github.com/emersion/go-imap"
 	"github.com/emersion/go-imap/client"
 	"github.com/emersion/go-message/mail"
+	"github.com/joho/godotenv"
 )
 
-const (
-	IMAP_SERVER = "imap.gmail.com:993"
-	EMAIL       = "druckservice@muns-sh.de"
-	PASSWORD    = "xxxx xxxx xxxx xxxx" // Dein 16-stelliges App-Passwort
-	TEMP_DIR    = "C:\\Temp\\DruckService"
-)
+func getEnv(key, fallback string) string {
+	if value, ok := os.LookupEnv(key); ok {
+		return value
+	}
+	return fallback
+}
 
 func main() {
-	_ = os.MkdirAll(TEMP_DIR, os.ModePerm)
+	// .env Datei laden
+	if err := godotenv.Load(); err != nil {
+		log.Println("Hinweis: Keine .env Datei gefunden, verwende Umgebungsvariablen oder Fallbacks")
+	}
 
-	c, err := client.DialTLS(IMAP_SERVER, nil)
+	imapServer := getEnv("IMAP_SERVER", "imap.gmail.com:993")
+	email := getEnv("EMAIL", "druckservice@muns-sh.de")
+	password := getEnv("PASSWORD", "xxxx xxxx xxxx xxxx")
+	tempDir := getEnv("TEMP_DIR", "C:\\Temp\\DruckService")
+
+	_ = os.MkdirAll(tempDir, os.ModePerm)
+
+	c, err := client.DialTLS(imapServer, nil)
 	if err != nil {
 		log.Fatal("Verbindung fehlgeschlagen:", err)
 	}
 	defer c.Logout()
 
-	if err := c.Login(EMAIL, PASSWORD); err != nil {
+	if err := c.Login(email, password); err != nil {
 		log.Fatal("Login fehlgeschlagen:", err)
 	}
 
@@ -117,7 +128,7 @@ func main() {
 				case *mail.AttachmentHeader:
 					filename, _ := h.Filename()
 					if filename != "" && strings.HasSuffix(strings.ToLower(filename), ".pdf") {
-						filePath := TEMP_DIR + "\\" + filename
+						filePath := tempDir + "\\" + filename
 						file, _ := os.Create(filePath)
 						io.Copy(file, p.Body)
 						file.Close()
@@ -125,7 +136,7 @@ func main() {
 						// Drucken auf Standarddrucker
 						for i := 1; i <= anzahl; i++ {
 							fmt.Printf("Drucke %d/%d: %s (Skalierung gewünscht: %s)\n", i, anzahl, filename, scaleMode)
-							
+
 							// 1. Temporär den Windows-Drucker für Farbe/Duplex konfigurieren
 							psScript := fmt.Sprintf(`
 $printer = (Get-CimInstance -ClassName Win32_Printer -Filter "Default=true").Name
@@ -133,19 +144,19 @@ if ($printer) {
     Set-PrintConfiguration -PrinterName $printer -Color %s -DuplexingMode %s
 }
 `, colorStr, duplexMode)
-							
+
 							setupCmd := exec.Command("powershell", "-Command", psScript)
 							setupCmd.Run()
-							
+
 							// 2. Das PDF lautlos über PDFtoPrinter drucken (PDFtoPrinter.exe muss im Verzeichnis liegen oder im Pfad sein)
-							// Die Skalierung (FitToPage/Original) wird hier von PDFtoPrinter automatisch (meist Fit) übernommen. 
+							// Die Skalierung (FitToPage/Original) wird hier von PDFtoPrinter automatisch (meist Fit) übernommen.
 							// Für eine granulare Skalierungskontrolle wäre z.B. SumatraPDF besser (mit Parameter -print-settings "noscale")
 							printCmd := exec.Command("PDFtoPrinter.exe", filePath)
 							err := printCmd.Run()
 							if err != nil {
 								fmt.Println("Fehler beim Drucken (Ist PDFtoPrinter.exe installiert/im Pfad?):", err)
 							}
-							
+
 							time.Sleep(3 * time.Second)
 						}
 						os.Remove(filePath)
