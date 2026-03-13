@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Druckservice Portal</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="https://services.dmun.de/assets/dmun_logo_blatt.png">
+    <!-- Modern Base Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --background: #0F172A;
+            --surface: #1E293B;
+            --surface-hover: #334155;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --error: #EF4444;
+            --success: #10B981;
+            --border: #334155;
+            --ring: rgba(79, 70, 229, 0.4);
+            --radius: 0.75rem;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2rem;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(79, 70, 229, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 90% 80%, rgba(236, 72, 153, 0.1) 0%, transparent 50%);
+        }
+
+        .container {
+            background-color: var(--surface);
+            border-radius: 1rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255,255,255,0.05);
+            width: 100%;
+            max-width: 950px;
+            padding: 2.5rem;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, #4F46E5, #EC4899, #4F46E5);
+            background-size: 200% 100%;
+            animation: gradientMove 3s ease infinite;
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 100% 0; }
+            100% { background-position: -100% 0; }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header-logo {
+            height: 60px;
+            margin-bottom: 1rem;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.2));
+            animation: fadeInDown 0.6s ease-out;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.025em;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .layout-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2.5rem;
+            align-items: start;
+        }
+
+        @media (max-width: 768px) {
+            .layout-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #cbd5e1;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        select,
+        input[type="number"],
+        input[type="text"] {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            background-color: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text-main);
+            font-size: 1rem;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1em;
+            padding-right: 2.5rem;
+        }
+
+        select option {
+            background-color: var(--surface);
+            color: var(--text-main);
+        }
+
+        select:focus,
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--ring);
+            background-color: var(--background);
+        }
+
+        .info-box {
+            background-color: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            margin: 1.5rem 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .info-icon {
+            font-size: 1.5rem;
+            line-height: 1;
+            filter: drop-shadow(0 2px 4px rgba(239,68,68,0.4));
+        }
+
+        .info-text {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.9);
+            line-height: 1.5;
+        }
+        
+        .info-text strong {
+            color: #F8FAFC;
+        }
+
+        button.primary-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--primary) 0%, #3730A3 100%);
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2), 0 2px 4px -1px rgba(79, 70, 229, 0.1);
+            margin-top: 1.5rem;
+        }
+
+        button.primary-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.3), 0 4px 6px -2px rgba(79, 70, 229, 0.1);
+            background: linear-gradient(135deg, var(--primary-hover) 0%, #312E81 100%);
+        }
+
+        .preview-footer {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .preview-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .preview-value {
+            background-color: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius);
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.875rem;
+            color: var(--success);
+            font-weight: 500;
+            word-break: break-all;
+        }
+
+        /* -----------------------
+           PDF PREVIEW / UPLOAD STYLES
+           ----------------------- */
+        .preview-section {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 2rem 1rem;
+            text-align: center;
+            background-color: rgba(15, 23, 42, 0.4);
+            transition: all 0.2s ease;
+            cursor: pointer;
+            margin-bottom: 1rem;
+        }
+
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--primary);
+            background-color: rgba(79, 70, 229, 0.1);
+        }
+
+        .upload-icon {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-text {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-text span {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .pdf-preview-container {
+            flex-grow: 1;
+            min-height: 400px;
+            background-color: #334155;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-muted);
+            text-align: center;
+            position: relative;
+        }
+
+        iframe.pdf-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: none;
+            background-color: white; /* PDF viewer bg */
+        }
+
+        .empty-preview-state {
+            padding: 2rem;
+        }
+
+        .empty-preview-state svg {
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        /* Overlay to keep the dropzone working over iframe sometimes */
+        #dropOverlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(79, 70, 229, 0.2);
+            border: 2px dashed var(--primary);
+            display: none;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <img src="https://services.dmun.de/assets/dmun_logo_blatt.png" alt="DMUN Logo" class="header-logo">
+            <h1>Druckservice Portal</h1>
+            <p class="subtitle">Bereiten Sie Ihren Druckauftrag mit allen Parametern inkl. Vorschau vor</p>
+        </div>
+
+        <div class="layout-grid">
+            <!-- LEFT SICE: FORM -->
+            <div class="form-section">
+                <form id="druckForm">
+                    <div class="form-row">
+                        <div>
+                            <label for="copies">Kopien</label>
+                            <input type="number" id="copies" min="1" max="500" value="1" required>
+                        </div>
+                        <div>
+                            <label for="colorMode">Farbmodus</label>
+                            <select id="colorMode">
+                                <option value="_C_BW">Schwarz / Weiß</option>
+                                <option value="_C_Color">Farbe</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="duplexMode">Druckart</label>
+                        <select id="duplexMode">
+                            <option value="_D_1S">Einseitig</option>
+                            <option value="_D_2L">Beidseitig (Ansicht: Buch)</option>
+                            <option value="_D_2S">Beidseitig (Ansicht: Kalender)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="scaleMode">Skalierung</label>
+                        <select id="scaleMode" class="scaling-select">
+                            <option value="_S_Fit">An Druckbereich anpassen (Standard)</option>
+                            <option value="_S_Orig">Originalgröße / 100% (Keine Skalierung)</option>
+                        </select>
+                        <small style="color:var(--text-muted); font-size: 0.75rem; margin-top:0.25rem; display:block;">
+                            (Skalierung in E-Mail vermerkt, erfordert Drittanbieter-PDF-Tool auf dem Server)
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reference">Bezeichnung (Optional)</label>
+                        <input type="text" id="reference" placeholder="z.B. Teamunterlagen">
+                    </div>
+
+                    <div class="info-box">
+                        <div class="info-icon">⚠️</div>
+                        <div class="info-text">
+                            <strong>Dateien in E-Mail ziehen!</strong><br>
+                            Das Hochladen der PDF dient hier <strong>nur zur Vorschau</strong>.<br>
+                            Aufgrund von Browser-Sicherheitsrichtlinien müssen alle PDFs nochmal manuell in das Mail-Fenster gezogen werden.
+                        </div>
+                    </div>
+
+                    <button type="submit" class="primary-btn">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                        </svg>
+                        Als E-Mail öffnen
+                    </button>
+                    
+                    <div class="preview-footer">
+                        <span class="preview-label">Automatischer Betreff</span>
+                        <div class="preview-value" id="subjectPreview">SEK _X_1 _C_BW _D_1S _S_Fit</div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- RIGHT SIDE: REAL PDF PREVIEW -->
+            <div class="preview-section">
+                <label>PDF Vorschau</label>
+                
+                <div class="upload-zone" id="uploadZone">
+                    <svg class="upload-icon" width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                    </svg>
+                    <div class="upload-text">PDF-Datei hier ablegen oder <span>durchsuchen</span></div>
+                    <div style="font-size:0.75rem; color:var(--text-muted);">Max. 1 Datei für Live-Vorschau</div>
+                    <input type="file" id="fileInput" accept="application/pdf">
+                </div>
+
+                <div class="pdf-preview-container" id="pdfContainer">
+                    <div id="dropOverlay"></div>
+                    
+                    <div class="empty-preview-state" id="emptyState">
+                        <svg width="48" height="48" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <div>Noch keine PDF geladen.</div>
+                    </div>
+
+                    <!-- Native Browser PDF Viewer Embed -->
+                    <iframe id="pdfFrame" class="pdf-frame" title="PDF Vorschau"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const copiesInput = document.getElementById('copies');
+        const colorModeInput = document.getElementById('colorMode');
+        const duplexModeInput = document.getElementById('duplexMode');
+        const scaleModeInput = document.getElementById('scaleMode');
+        const referenceInput = document.getElementById('reference');
+        
+        const previewText = document.getElementById('subjectPreview');
+        const form = document.getElementById('druckForm');
+
+        // File Upload Elements
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const pdfFrame = document.getElementById('pdfFrame');
+        const emptyState = document.getElementById('emptyState');
+        const pdfContainer = document.getElementById('pdfContainer');
+        const dropOverlay = document.getElementById('dropOverlay');
+
+        const EMAIL_ADDRESS = "druckservice@muns-sh.de";
+
+        function updatePreview() {
+            const copies = parseInt(copiesInput.value) || 1;
+            const color = colorModeInput.value;
+            const duplex = duplexModeInput.value;
+            const scale = scaleModeInput.value;
+            const ref = referenceInput.value.trim();
+            
+            // Betreff Text generieren inkl. Scale Tag
+            let subject = `SEK _X_${copies} ${color} ${duplex} ${scale}`;
+            if (ref) subject += ` - ${ref}`;
+            previewText.textContent = subject;
+
+            return subject;
+        }
+
+        // Form Listeners
+        copiesInput.addEventListener('input', updatePreview);
+        colorModeInput.addEventListener('change', updatePreview);
+        duplexModeInput.addEventListener('change', updatePreview);
+        scaleModeInput.addEventListener('change', updatePreview);
+        referenceInput.addEventListener('input', updatePreview);
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const subject = updatePreview();
+            
+            const bodyText = `Sehr geehrtes Druckservice-Team,
+
+bitte drucken Sie die angehängten Dokumente wie im Betreff konfiguriert.
+Die von Ihnen im Web-Portal gewünschte Skalierung/Farbe/Duplex wird im E-Mail-Betreff übertragen.
+
+[!!! BITTE DIE PDF-DATEIEN HIER IN DIESE E-MAIL ZIEHEN ODER ANZUHÄNGEN !!!]
+
+Mit freundlichen Grüßen`;
+            
+            const mailtoLink = `mailto:${EMAIL_ADDRESS}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
+            window.location.href = mailtoLink;
+        });
+
+        // ==========================================
+        //  DRAG & DROP + PDF PREVIEW LOGIC
+        // ==========================================
+
+        function handleFile(file) {
+            if (file && file.type === 'application/pdf') {
+                const fileURL = URL.createObjectURL(file);
+                // #toolbar=0&navpanes=0 versteckt im Browser oftmals die Seitenleisten
+                pdfFrame.src = fileURL + '#toolbar=1&navpanes=0&scrollbar=1';
+                pdfFrame.style.display = 'block';
+                emptyState.style.display = 'none';
+            } else {
+                alert("Bitte laden Sie nur PDF-Dateien für die Vorschau hoch.");
+            }
+        }
+
+        // Klick auf Bereich
+        uploadZone.addEventListener('click', () => fileInput.click());
+
+        // File Input Change
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files.length > 0) {
+                handleFile(this.files[0]);
+            }
+        });
+
+        // Drag events für Upload Zone
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadZone.addEventListener(eventName, preventDefaults, false)
+            pdfContainer.addEventListener(eventName, preventDefaults, false)
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadZone.addEventListener(eventName, () => uploadZone.classList.add('dragover'), false);
+            pdfContainer.addEventListener(eventName, () => dropOverlay.style.display = 'block', false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadZone.addEventListener(eventName, () => uploadZone.classList.remove('dragover'), false);
+            pdfContainer.addEventListener(eventName, () => dropOverlay.style.display = 'none', false);
+        });
+
+        uploadZone.addEventListener('drop', function(e) {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            if (files && files.length > 0) handleFile(files[0]);
+        });
+        
+        pdfContainer.addEventListener('drop', function(e) {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            if (files && files.length > 0) handleFile(files[0]);
+        });
+
+        // Init
+        updatePreview();
+    </script>
+</body>
+</html>
