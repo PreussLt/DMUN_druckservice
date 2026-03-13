@@ -225,13 +225,158 @@
             transform: translateY(0);
         }
 
-        .preview {
+        /* --- Premium Visuelle Vorschau --- */
+        .preview-container {
             margin-top: 2rem;
-            padding-top: 1.5rem;
+            padding-top: 2rem;
             border-top: 1px solid var(--border);
             display: flex;
             flex-direction: column;
-            gap: 0.5rem;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .visual-preview-frame {
+            width: 100%;
+            height: 280px;
+            background: radial-gradient(circle at center, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.9) 100%);
+            border-radius: 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1500px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.4);
+        }
+
+        .visual-preview-frame::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .stage {
+            width: 120px;
+            height: 170px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotateX(10deg); }
+            50% { transform: translateY(-15px) rotateX(5deg); }
+        }
+
+        .paper-sheet {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            border-radius: 3px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            backface-visibility: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            transform-origin: center;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .paper-front {
+            z-index: 2;
+            transform: translateZ(2px);
+        }
+
+        .paper-back-content {
+            z-index: 1;
+            transform: rotateY(180deg) translateZ(1px);
+            background: #f8fafc;
+        }
+
+        /* Mock Content on Paper */
+        .sheet-line {
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sheet-line::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 0;
+            background: var(--primary);
+            transition: width 0.8s ease;
+        }
+
+        .mode-color .sheet-line:nth-child(1)::after { width: 80%; background: #4f46e5; }
+        .mode-color .sheet-line:nth-child(2)::after { width: 60%; background: #ec4899; }
+        .mode-color .sheet-line:nth-child(3)::after { width: 90%; background: #10b981; }
+        .mode-color .sheet-line:nth-child(4)::after { width: 70%; background: #f59e0b; }
+
+        .sheet-line.short { width: 60%; }
+
+        /* Stack copies */
+        .paper-copy {
+            position: absolute;
+            inset: 0;
+            background: #e5e7eb;
+            z-index: -1;
+            opacity: 0;
+            transform: translate3d(0, 0, -10px);
+            transition: all 0.6s ease;
+        }
+
+        .is-stack .paper-copy-1 { opacity: 0.8; transform: translate3d(8px, 8px, -10px); }
+        .is-stack .paper-copy-2 { opacity: 0.4; transform: translate3d(16px, 16px, -20px); }
+
+        /* Duplex State */
+        .is-duplex .stage {
+            transform: rotateY(180deg) scale(1.05);
+            animation: floatDuplex 4s ease-in-out infinite;
+        }
+
+        @keyframes floatDuplex {
+            0%, 100% { transform: rotateY(180deg) translateY(0); }
+            50% { transform: rotateY(190deg) translateY(-10px); }
+        }
+
+        .status-badge {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 0.5rem 1.25rem;
+            border-radius: 2rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+
+        .status-badge.active {
+            color: var(--primary);
+            border-color: var(--primary);
+            background: rgba(79, 70, 229, 0.1);
+        }
+
+        .status-badge svg {
+            width: 14px;
+            height: 14px;
         }
 
         .preview-label {
@@ -240,6 +385,7 @@
             letter-spacing: 0.05em;
             color: var(--text-muted);
             font-weight: 600;
+            margin-bottom: 0.5rem;
         }
 
         .preview-value {
@@ -319,9 +465,36 @@
             </button>
         </form>
 
-        <div class="preview">
-            <div class="preview-label">Generierter E-Mail Betreff:</div>
-            <div class="preview-value" id="subjectPreview">SEK _X_1 _C_BW _D_1S _S_Fit</div>
+        <div class="preview-container">
+            <div class="visual-preview-frame">
+                <div class="stage" id="previewStage">
+                    <!-- Vorderseite -->
+                    <div class="paper-sheet paper-front" id="paperMain">
+                        <div class="sheet-line"></div>
+                        <div class="sheet-line"></div>
+                        <div class="sheet-line short"></div>
+                        <div class="sheet-line"></div>
+                    </div>
+                    <!-- Rückseite -->
+                    <div class="paper-sheet paper-back-content">
+                        <div class="sheet-line"></div>
+                        <div class="sheet-line short"></div>
+                        <div class="sheet-line"></div>
+                    </div>
+                    <!-- Schatten/Stapel Kopien -->
+                    <div class="paper-sheet paper-copy paper-copy-1"></div>
+                    <div class="paper-sheet paper-copy paper-copy-2"></div>
+                </div>
+            </div>
+
+            <div class="status-badge" id="statusBadge">
+                <span id="badgeText">Einseitiger Druck</span>
+            </div>
+
+            <div style="width: 100%;">
+                <div class="preview-label">E-Mail Betreff Vorschau:</div>
+                <div class="preview-value" id="subjectPreview">SEK _X_1 _C_BW _D_1S _S_Fit</div>
+            </div>
         </div>
     </div>
 
@@ -339,17 +512,50 @@
         const EMAIL_ADDRESS = "druckservice@muns-sh.de";
 
         function updatePreview() {
-            const copies = copiesInput.value || 1;
+            const copies = parseInt(copiesInput.value) || 1;
             const color = colorModeInput.value;
             const duplex = duplexModeInput.value;
             const scale = scaleModeInput.value;
             const ref = referenceInput.value.trim();
             
+            // Text Preview
             let subject = `SEK _X_${copies} ${color} ${duplex} ${scale}`;
             if (ref) {
                 subject += ` - ${ref}`;
             }
             preview.textContent = subject;
+
+            // Visual Updates
+            const stage = document.getElementById('previewStage');
+            const paperMain = document.getElementById('paperMain');
+            const badge = document.getElementById('statusBadge');
+            const badgeText = document.getElementById('badgeText');
+
+            // 1. Color Mode
+            if (color === '_C_Color') {
+                paperMain.classList.add('mode-color');
+            } else {
+                paperMain.classList.remove('mode-color');
+            }
+
+            // 2. Duplex vs Single
+            if (duplex !== '_D_1S') {
+                stage.parentElement.classList.add('is-duplex');
+                badge.classList.add('active');
+                badgeText.textContent = duplex === '_D_2L' ? "Beidseitig (Lang)" : "Beidseitig (Kurz)";
+            } else {
+                stage.parentElement.classList.remove('is-duplex');
+                badge.classList.remove('active');
+                badgeText.textContent = "Einseitiger Druck";
+            }
+
+            // 3. Copies (Stack Effect)
+            if (copies > 1) {
+                stage.classList.add('is-stack');
+            } else {
+                stage.classList.remove('is-stack');
+            }
+
             return subject;
         }
 

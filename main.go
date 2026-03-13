@@ -35,21 +35,55 @@ func main() {
 	password := getEnv("PASSWORD", "xxxx xxxx xxxx xxxx")
 	tempDir := getEnv("TEMP_DIR", "C:\\Temp\\DruckService")
 
+	// Überprüfung: PDFtoPrinter.exe vorhanden?
+	if _, err := exec.LookPath("./PDFtoPrinter.exe"); err != nil {
+		fmt.Println("!!! FEHLER: PDFtoPrinter.exe wurde nicht gefunden !!!")
+		fmt.Println("Bitte lege die Datei 'PDFtoPrinter.exe' direkt in diesen lokalen Ordner.")
+		fmt.Println("Download unter: http://www.columbia.edu/~em36/pdftoprinter.html")
+		os.Exit(1)
+	}
+
+	fmt.Println("-------------------------------------------")
+	fmt.Println("   DMUN Druckservice Hintergrunddienst")
+	fmt.Println("-------------------------------------------")
+	fmt.Printf("Postfach: %s\n", email)
+	fmt.Printf("Temp-Ordner: %s\n", tempDir)
+	fmt.Println("Intervall: 30 Sekunden")
+	fmt.Println("Dienst aktiv. Drücke Strg+C zum Beenden.")
+	fmt.Println("-------------------------------------------")
+
+	ticker := time.NewTicker(30 * time.Second)
+	defer ticker.Stop()
+
+	// Sofortiger erster Check
+	checkAndPrint(imapServer, email, password, tempDir)
+
+	for range ticker.C {
+		checkAndPrint(imapServer, email, password, tempDir)
+	}
+}
+
+func checkAndPrint(imapServer, email, password, tempDir string) {
+	log.Printf("[%s] Suche nach neuen Druckaufträgen...", time.Now().Format("15:04:05"))
+
 	_ = os.MkdirAll(tempDir, os.ModePerm)
 
 	c, err := client.DialTLS(imapServer, nil)
 	if err != nil {
-		log.Fatal("Verbindung fehlgeschlagen:", err)
+		log.Println("Verbindung fehlgeschlagen:", err)
+		return
 	}
 	defer c.Logout()
 
 	if err := c.Login(email, password); err != nil {
-		log.Fatal("Login fehlgeschlagen:", err)
+		log.Println("Login fehlgeschlagen:", err)
+		return
 	}
 
 	mbox, err := c.Select("INBOX", false)
 	if err != nil {
-		log.Fatal(err)
+		log.Println("Postfach konnte nicht ausgewählt werden:", err)
+		return
 	}
 
 	if mbox.Messages == 0 {
@@ -70,15 +104,13 @@ func main() {
 	messages := make(chan *imap.Message, 10)
 	done := make(chan error, 1)
 	go func() {
-		done <- c.Fetch(seqset, []imap.FetchItem{imap.FetchEnvelope, imap.FetchRFC822}, messages)
+		done <- c.Fetch(seqset, []imap.FetchItem{imap.FetchEnvelope, imap.FetchRFC822, imap.FetchUid}, messages)
 	}()
 
 	for msg := range messages {
 		subject := msg.Envelope.Subject
 
-		// Prüfung: Muss SEK enthalten
 		if strings.Contains(strings.ToUpper(subject), "SEK") {
-
 			// Anzahl ermitteln (_X_)
 			anzahl := 1
 			reAnzahl := regexp.MustCompile(`_X_(\d+)`)
@@ -102,13 +134,7 @@ func main() {
 				duplexMode = "TwoSidedShortEdge"
 			}
 
-			// Skalierungsmodus ermitteln
-			scaleMode := "FitToPage" // Standard
-			if strings.Contains(subject, "_S_Orig") {
-				scaleMode = "OriginalSize"
-			}
-
-			fmt.Printf("Verarbeite: %s (Kopien: %d, Farbe: %t, Duplex: %s, Skalierung: %s)\n", subject, anzahl, isColor, duplexMode, scaleMode)
+			fmt.Printf(">>> Auftrag erkannt: %s (Kopien: %d, Farbe: %t, Duplex: %s)\n", subject, anzahl, isColor, duplexMode)
 
 			mr, err := mail.CreateReader(msg.GetBody(&imap.BodySectionName{}))
 			if err != nil {
@@ -133,36 +159,30 @@ func main() {
 						io.Copy(file, p.Body)
 						file.Close()
 
-						// Drucken auf Standarddrucker
 						for i := 1; i <= anzahl; i++ {
-							fmt.Printf("Drucke %d/%d: %s (Skalierung gewünscht: %s)\n", i, anzahl, filename, scaleMode)
-
-							// 1. Temporär den Windows-Drucker für Farbe/Duplex konfigurieren
+							fmt.Printf("    Drucke %d/%d: %s\n", i, anzahl, filename)
 							psScript := fmt.Sprintf(`
-$printer = (Get-CimInstance -ClassName Win32_Printer -Filter "Default=true").Name
-if ($printer) {
-    Set-PrintConfiguration -PrinterName $printer -Color %s -DuplexingMode %s
-}
-`, colorStr, duplexMode)
-
-							setupCmd := exec.Command("powershell", "-Command", psScript)
-							setupCmd.Run()
-
-							// 2. Das PDF lautlos über PDFtoPrinter drucken (PDFtoPrinter.exe muss im Verzeichnis liegen oder im Pfad sein)
-							// Die Skalierung (FitToPage/Original) wird hier von PDFtoPrinter automatisch (meist Fit) übernommen.
-							// Für eine granulare Skalierungskontrolle wäre z.B. SumatraPDF besser (mit Parameter -print-settings "noscale")
-							printCmd := exec.Command("PDFtoPrinter.exe", filePath)
-							err := printCmd.Run()
-							if err != nil {
-								fmt.Println("Fehler beim Drucken (Ist PDFtoPrinter.exe installiert/im Pfad?):", err)
+							$printer = (Get-CimInstance -ClassName Win32_Printer -Filter "Default=true").Name
+							if ($printer) {
+								Set-PrintConfiguration -PrinterName $printer -Color %s -DuplexingMode %s
 							}
+							`, colorStr, duplexMode)
+							_ = exec.Command("powershell", "-Command", psScript).Run()
 
+							err := exec.Command("./PDFtoPrinter.exe", filePath).Run()
+							if err != nil {
+								fmt.Println("    [!] Fehler beim Drucken:", err)
+							}
 							time.Sleep(3 * time.Second)
 						}
 						os.Remove(filePath)
 					}
 				}
 			}
+			// Mail als gelesen markieren
+			seq := new(imap.SeqSet)
+			seq.AddNum(msg.Uid)
+			c.UidStore(seq, imap.AddFlags, []interface{}{imap.SeenFlag}, nil)
 		}
 	}
 }
